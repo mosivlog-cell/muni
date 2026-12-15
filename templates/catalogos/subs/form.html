@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Subcategoría | SGR{% endblock %}
+{% block content %}
+{% include "catalogos/_navegacion.html" %}
+<div class="pagina-cabecera"><div class="pagina-cabecera-etiqueta">Catálogos</div><h2 class="h4 fw-bold mb-4">{% include 'includes/icono_titulo.html' with icono='tipos' %}{% if object %}Editar subcategoría{% else %}Nueva subcategoría{% endif %}</h2></div>
+{% if not form.es_administrador %}<p class="text-muted">El alcance está limitado a la delegación activa. Para crear una subcategoría global o elegir otra delegación, el administrador debe seleccionar el contexto global.</p>{% endif %}
+<form method="post" class="card shadow-sm">
+    {% csrf_token %}
+    <div class="card-body">
+        <p class="small text-muted">El código de la subcategoría se genera automáticamente y no cambia al editarla.</p>
+        {% include "includes/form_campos.html" %}
+        <button type="submit" class="btn btn-custom-red">Guardar</button>
+        <a href="{% url 'catalogos:sub_lista' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+{% endblock %}

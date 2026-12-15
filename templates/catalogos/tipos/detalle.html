@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Tipo de Atención | SGR{% endblock %}
+{% block content %}
+{% include "catalogos/_navegacion.html" %}
+<div class="pagina-cabecera"><div class="pagina-cabecera-etiqueta">Catálogos</div><h2 class="h4 fw-bold mb-4">{% include 'includes/icono_titulo.html' with icono='tipos' %}Tipo de Atención: {{ object.nombre }}</h2></div>
+<div class="card shadow-sm">
+    <div class="card-body">
+        <p><strong>Código:</strong> {{ object.codigo }}</p>
+        <p><strong>Descripción:</strong> {{ object.descripcion|default:"—" }}</p>
+        <p><strong>Alcance:</strong> {% if object.es_general %}General{% else %}{{ object.delegacion.nombre }}{% endif %}</p>
+        <p class="mb-0"><strong>Estado:</strong> <span class="badge {% if object.activo %}bg-success{% else %}bg-danger{% endif %}">{{ object.estado_display }}</span></p>
+    </div>
+</div>
+{% if puede_editar %}<a href="{% url 'catalogos:tipo_editar' object.pk %}" class="btn btn-custom-red mt-3">Editar</a>{% endif %}
+<a href="{% url 'catalogos:tipo_lista' %}" class="btn btn-outline-secondary mt-3">Volver a Tipos de Atención</a>
+{% endblock %}

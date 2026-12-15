@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Detalle ítem | SGR{% endblock %}
+{% block content %}
+<div class="pagina-cabecera"><div class="pagina-cabecera-etiqueta">Catálogos</div><h2 class="h4 fw-bold mb-4">{% include 'includes/icono_titulo.html' with icono='tipos' %}{{ object.nombre }}</h2></div>
+<div class="card shadow-sm">
+    <div class="card-body">
+        <p><strong>Código:</strong> {{ object.codigo }}</p>
+        <p><strong>Descripción:</strong> {{ object.descripcion|default:"—" }}</p>
+        <p class="mb-0"><strong>Estado:</strong> <span class="badge {% if object.activo %}bg-success{% else %}bg-danger{% endif %}">{{ object.estado_display }}</span></p>
+    </div>
+</div>
+<a href="{% url 'catalogos:item_editar' object.pk %}" class="btn btn-custom-red mt-3">Editar</a>
+<a href="{% url 'catalogos:item_lista' %}" class="btn btn-outline-secondary mt-3">Volver</a>
+{% endblock %}

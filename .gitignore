@@ -1,0 +1,8 @@
+media/
+*.pyc
+__pycache__/
+db.sqlite3
+municipalidadVenv/
+.env
+staticfiles/
+.venv/

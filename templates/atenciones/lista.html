@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Actividades | SGR{% endblock %}
+{% block extra_css %}
+<style>
+    .actividades-cabecera { border-left: 4px solid #c92a2a; padding-left: 1.15rem; }
+    .actividades-etiqueta { color: #c92a2a; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .actividades-filtros { border: 1px solid #e9ecef; border-radius: .75rem; padding: 1.25rem; background: #fff; }
+    .actividades-filtros .form-label { font-size: .875rem; }
+    .actividades-tabla { border: 1px solid #dee2e6; border-radius: .75rem; }
+    .actividades-tabla .table { min-width: 1050px; }
+    .actividades-tabla th, .actividades-tabla td { padding: .9rem .75rem; }
+    .actividades-tabla .actividad-nombre { min-width: 13rem; }
+    .actividades-insignias { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .45rem; }
+    @media (max-width: 767.98px) { .actividades-filtros { padding: 1rem; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="actividades-cabecera">
+        <div class="actividades-etiqueta mb-1">Gestión municipal</div>
+        <h2 class="h3 fw-bold mb-1">{% include 'includes/icono_titulo.html' with icono='actividades' %}Actividades</h2>
+        <p class="text-muted small mb-0">Consulta y realiza seguimiento de las actividades registradas.</p>
+    </div>
+    <a href="{% url 'atenciones:crear' %}" class="btn btn-custom-red">Registrar actividad</a>
+</div>
+<section class="actividades-filtros shadow-sm mb-4" aria-label="Búsqueda y filtros de actividades">
+{% include "includes/toolbar_listado.html" %}
+<form method="get" class="row g-2 align-items-end mb-3">
+    {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+    <div class="col-auto">
+        <label class="form-label small mb-1" for="{{ filtro_va_al_tubo.va_al_tubo.id_for_label }}">Clasificación</label>
+        {{ filtro_va_al_tubo.va_al_tubo }}
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Filtrar</button>
+        <a href="{% url 'atenciones:lista' %}{% if q %}?q={{ q|urlencode }}{% endif %}" class="btn btn-sm btn-outline-secondary">Limpiar</a>
+    </div>
+</form>
+</section>
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-2"><h3 class="h5 fw-bold mb-0">Actividades registradas</h3><span class="text-muted small">Desliza la tabla para ver más columnas en pantallas pequeñas.</span></div>
+<div class="table-responsive shadow-sm actividades-tabla">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Fecha</th>
+                <th>Actividad</th>
+                <th>Solicitante</th>
+                <th>Tipo / Subatención</th>
+                <th>Delegación</th>
+                <th>Responsable</th>
+                <th>Estado</th>
+                <th>Evidencia</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for atencion in atenciones %}
+            <tr>
+                <td class="text-nowrap">{{ atencion.fecha|date:"d/m/Y" }}</td>
+                <td class="actividad-nombre">
+                    <div class="fw-semibold">{{ atencion.titulo }}</div>
+                    {% if atencion.origen %}<div class="small text-muted">Origen: {{ atencion.origen }}</div>{% endif %}
+                    <div class="small text-muted">Avance: {{ atencion.avance }}%</div>
+                    <div class="small text-muted">
+                        Creada por: {{ atencion.creador_historico_display }}
+                    </div>
+                    <div class="actividades-insignias">{% if atencion.va_al_tubo %}
+                    <span class="badge bg-success">Va al tubo</span>
+                    {% else %}
+                    <span class="badge bg-secondary">No va al tubo</span>
+                    {% endif %}
+                    <span class="badge {% if atencion.activo %}bg-success{% else %}bg-danger{% endif %}">{% if atencion.activo %}Habilitada{% else %}Deshabilitada{% endif %}</span></div>
+                </td>
+                <td>{{ atencion.solicitante }}</td>
+                <td>
+                    <div class="fw-semibold">{{ atencion.tipo.nombre }}</div>
+                    <div class="small text-muted">{{ atencion.subatencion.nombre }}</div>
+                </td>
+                <td>
+                    <div>{{ atencion.delegacion.nombre }}</div>
+                    <div class="small text-muted">{{ atencion.delegacion.codigo }}</div>
+                </td>
+                <td>{{ atencion.responsable.get_full_name|default:atencion.responsable.username|default:"Sin asignar" }}</td>
+                <td>
+                    {% if atencion.estado == 'registrada' %}
+                    <span class="badge bg-secondary">{{ atencion.get_estado_display }}</span>
+                    {% elif atencion.estado == 'en_proceso' %}
+                    <span class="badge bg-warning text-dark">{{ atencion.get_estado_display }}</span>
+                    {% elif atencion.estado == 'no_aplica' %}
+                    <span class="badge bg-light text-secondary border">{{ atencion.get_estado_display }}</span>
+                    {% else %}
+                    <span class="badge bg-success">{{ atencion.get_estado_display }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="badge {{ atencion.clase_estado_evidencias }}">
+                        {{ atencion.etiqueta_estado_evidencias }}
+                    </span>
+                </td>
+                <td class="text-end text-nowrap">
+                    <div class="d-flex flex-nowrap justify-content-end align-items-center gap-2">
+                        <a href="{% url 'atenciones:detalle' atencion.pk %}" class="btn btn-sm btn-outline-secondary">Ver</a>
+                        {% include 'includes/eliminar_registro.html' with tipo_eliminar='actividad' objeto_eliminar=atencion %}
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-custom-red dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Acciones
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                        {% if atencion.pk in atenciones_con_permiso_disponibilidad %}
+                        <li>
+                            <form method="post" action="{% url 'atenciones:cambiar_disponibilidad' atencion.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="activo" value="{% if atencion.activo %}false{% else %}true{% endif %}">
+                                <button type="submit" class="dropdown-item {% if atencion.activo %}text-danger{% else %}text-success{% endif %}">
+                                    {% if atencion.activo %}Desactivar{% else %}Activar{% endif %}
+                                </button>
+                            </form>
+                        </li>
+                        {% endif %}
+                        {% if atencion.pk in atenciones_con_permiso_va_al_tubo %}
+                        <li>
+                            <form method="post" action="{% url 'atenciones:cambiar_va_al_tubo' atencion.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="va_al_tubo" value="{% if atencion.va_al_tubo %}false{% else %}true{% endif %}">
+                                <button type="submit" class="dropdown-item">
+                                    {% if atencion.va_al_tubo %}Marcar No va al tubo{% else %}Marcar Va al tubo{% endif %}
+                                </button>
+                            </form>
+                        </li>
+                        {% endif %}
+                        {% for estado, etiqueta in atencion.estados_disponibles %}
+                        <li>
+                            <form method="post" action="{% url 'atenciones:cambiar_estado' atencion.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="estado" value="{{ estado }}">
+                                <button type="submit" class="dropdown-item">
+                                    {% if estado == 'cerrada' %}Cerrar actividad{% elif atencion.estado == 'cerrada' %}Reabrir actividad{% else %}Cambiar a {{ etiqueta }}{% endif %}
+                                </button>
+                            </form>
+                        </li>
+                        {% endfor %}
+                        {% if atencion.pk in atenciones_con_permiso_evidencia %}
+                        <li>
+                            <a class="dropdown-item" href="{% url 'evidencias:atencion_crear' atencion.pk %}">Agregar evidencia</a>
+                        </li>
+                        {% endif %}
+                        {% if atencion.pk not in atenciones_con_permiso_disponibilidad and atencion.pk not in atenciones_con_permiso_va_al_tubo and atencion.pk not in atenciones_con_permiso_evidencia and not atencion.estados_disponibles %}
+                        <li><span class="dropdown-item-text text-muted">Sin acciones disponibles</span></li>
+                        {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="9" class="text-center text-muted py-4">No hay actividades registradas.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% include "includes/paginacion.html" %}
+{% endblock %}

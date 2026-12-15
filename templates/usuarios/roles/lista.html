@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Roles | SGR{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="pagina-cabecera"><div class="pagina-cabecera-etiqueta">Administración municipal</div><h2 class="h4 fw-bold mb-0">{% include 'includes/icono_titulo.html' with icono='roles' %}Roles</h2></div>
+    <a href="{% url 'usuarios:rol_crear' %}" class="btn btn-custom-red">Nuevo rol</a>
+</div>
+{% include "includes/toolbar_listado.html" %}
+<div class="table-responsive shadow-sm">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Código</th>
+                <th>Nombre</th>
+                <th>Descripción</th>
+                <th>Alcance</th>
+                <th>Estado</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rol in roles %}
+            <tr>
+                <td>{{ rol.codigo }}</td>
+                <td>{{ rol.nombre }}</td>
+                <td>{{ rol.descripcion|default:"—" }}</td>
+                <td>{{ rol.get_alcance_display }}</td>
+                <td><span class="badge {% if rol.activo %}bg-success{% else %}bg-danger{% endif %}">{{ rol.estado_display }}</span></td>
+                <td class="text-end">
+                    <a href="{% url 'usuarios:rol_detalle' rol.pk %}" class="btn btn-sm btn-outline-secondary">Ver</a>
+                    <a href="{% url 'usuarios:rol_editar' rol.pk %}" class="btn btn-sm btn-custom-red">Editar</a>
+                    <form method="post" action="{% url 'usuarios:rol_desactivar' rol.pk %}" class="d-inline js-confirm" data-message="¿{% if rol.activo %}Desactivar{% else %}Activar{% endif %} este rol?">
+                        {% csrf_token %}
+                        <input type="hidden" name="activo" value="{% if rol.activo %}false{% else %}true{% endif %}">
+                        <button type="submit" class="btn btn-sm {% if rol.activo %}btn-danger{% else %}btn-success{% endif %}">{% if rol.activo %}Desactivar{% else %}Activar{% endif %}</button>
+                    </form>
+                    {% include 'includes/eliminar_registro.html' with tipo_eliminar='rol' objeto_eliminar=rol %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No hay roles.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% include "includes/paginacion.html" %}
+{% endblock %}

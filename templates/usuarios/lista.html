@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Usuarios | SGR{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="pagina-cabecera"><div class="pagina-cabecera-etiqueta">Administración municipal</div><h2 class="h4 fw-bold mb-0">{% include 'includes/icono_titulo.html' with icono='usuarios' %}Gestión de usuarios y roles</h2></div>
+    <a href="{% url 'usuarios:crear' %}" class="btn btn-custom-red">Nuevo usuario</a>
+</div>
+
+<div class="row g-3 mb-4">
+    {% for item in resumen_roles %}
+    <div class="col-md">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <p class="text-muted small mb-1">{{ item.rol__nombre|default:"Sin rol" }}</p>
+                <p class="h4 text-institucional mb-0">{{ item.total }}</p>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <p class="text-muted">Aún no hay perfiles registrados.</p>
+    {% endfor %}
+</div>
+
+{% include "includes/toolbar_listado.html" %}
+
+<div class="table-responsive shadow-sm">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Usuario</th>
+                <th>RUT</th>
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Rol</th>
+                <th>Delegaciones autorizadas</th>
+                <th>Estado</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for perfil in perfiles %}
+            <tr>
+                <td>{{ perfil.usuario.username }}</td>
+                <td>{{ perfil.rut|default:"No registrado" }}</td>
+                <td>{{ perfil.usuario.get_full_name|default:"—" }}</td>
+                <td>{{ perfil.usuario.email|default:"—" }}</td>
+                <td><span class="badge badge-rol">{{ perfil.rol.nombre|default:"—" }}</span></td>
+                <td>{{ perfil.delegaciones_display|default:"—" }}</td>
+                <td><span class="badge {% if perfil.pendiente_activacion %}bg-warning text-dark{% elif perfil.activo %}bg-success{% else %}bg-danger{% endif %}">{{ perfil.estado_display }}</span></td>
+                <td class="text-end">
+                    {% if perfil.pendiente_activacion %}
+                    <form method="post" action="{% url 'usuarios:reenviar_activacion' perfil.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">Reenviar activación</button></form>
+                    {% endif %}
+                    {% if sesion_rol_codigo == 'administrador' %}
+                    <a href="{% url 'usuarios:detalle' perfil.pk %}" class="btn btn-sm btn-outline-secondary">Ver</a>
+                    <a href="{% url 'usuarios:editar' perfil.pk %}" class="btn btn-sm btn-custom-red">Editar</a>
+                    <form method="post" action="{% url 'usuarios:desactivar' perfil.pk %}" class="d-inline js-confirm" data-message="¿{% if perfil.activo %}Desactivar{% else %}Activar{% endif %} este usuario?">
+                        {% csrf_token %}
+                        <input type="hidden" name="activo" value="{% if perfil.activo %}false{% else %}true{% endif %}">
+                        <button type="submit" class="btn btn-sm {% if perfil.activo %}btn-danger{% else %}btn-success{% endif %}">{% if perfil.activo %}Desactivar{% else %}Activar{% endif %}</button>
+                    </form>
+                    {% include 'includes/eliminar_registro.html' with tipo_eliminar='usuario' objeto_eliminar=perfil.usuario %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="text-center text-muted py-4">No hay usuarios.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% include "includes/paginacion.html" %}
+{% endblock %}

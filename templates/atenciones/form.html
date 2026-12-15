@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}Ingreso de actividad | SGR{% endblock %}
+{% block extra_css %}
+<style>
+    .actividad-form-cabecera { border-left: 4px solid #c92a2a; padding-left: 1.15rem; }
+    .actividad-form-etiqueta { color: #c92a2a; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .actividad-form-tarjeta { border: 1px solid #e9ecef; border-radius: .75rem; }
+    .actividad-form-seccion + .actividad-form-seccion { border-top: 1px solid #e9ecef; margin-top: 1.5rem; padding-top: 1.5rem; }
+    .actividad-form-contexto { background: #f8f9fa; border-radius: .6rem; padding: .25rem .75rem 1rem; }
+    .actividad-form-acciones { border-top: 1px solid #e9ecef; margin-top: 1.5rem; padding-top: 1.5rem; }
+    .actividad-opciones-radio > div > div { margin-bottom: .5rem; }
+    .actividad-opciones-radio label { display: inline-flex; align-items: flex-start; gap: .5rem; cursor: pointer; }
+    .actividad-opciones-radio input[type="radio"] { flex: 0 0 auto; margin: .25rem 0 0; }
+    .actividad-opciones-radio input[type="radio"]:focus-visible { outline: 2px solid #c92a2a; outline-offset: 2px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="actividad-form-cabecera mb-4">
+    <div class="actividad-form-etiqueta mb-1">Actividades</div>
+    <h2 class="h3 fw-bold mb-1">{% include 'includes/icono_titulo.html' with icono='actividades' %}Registrar actividad</h2>
+    <p class="text-muted small mb-0">Completa los datos y, si corresponde, agrega un plazo para el tubo.</p>
+</div>
+<form method="post" class="card shadow-sm actividad-form-tarjeta">
+    {% csrf_token %}
+    <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <section class="actividad-form-seccion" aria-labelledby="actividad-contexto">
+        <h3 id="actividad-contexto" class="h5 fw-bold mb-1">Contexto del registro</h3>
+        <p class="small text-muted">Estos datos se asignan según tu sesión.</p>
+        <div class="row g-3 mb-3 actividad-form-contexto">
+            <div class="col-md-4">
+                <label class="form-label">Delegación activa</label>
+                <input type="text" class="form-control" value="{{ delegacion_activa|default:'Sin delegación activa' }}" readonly>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Usuario responsable</label>
+                <input type="text" class="form-control" value="{{ user.get_full_name|default:user.username }}" readonly>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Fecha de registro</label>
+                <input type="text" class="form-control" value="Se asigna al guardar" readonly>
+            </div>
+        </div>
+        </section>
+        <section class="actividad-form-seccion" aria-labelledby="actividad-origen">
+            <h3 id="actividad-origen" class="h5 fw-bold mb-1">Origen de la actividad</h3>
+            <p class="small text-muted">Indica si la actividad nace del trabajo del funcionario o de una solicitud vecinal.</p>
+            {% include 'atenciones/_campo_actividad.html' with field=form.tipo_origen %}
+            <div id="panel-solicitante-interno" class="alert alert-light">El solicitante quedará registrado como el funcionario que crea esta actividad.</div>
+            <div id="panel-solicitante-externo" hidden>
+                {% include 'atenciones/_campo_actividad.html' with field=form.vecino_solicitante %}
+                {% include 'atenciones/_campo_actividad.html' with field=form.crear_vecino %}
+                <div id="campos-nuevo-vecino" hidden>
+                    <p class="small text-muted">Registra al vecino una sola vez. El RUT se valida y se asignará al territorio elegido para la actividad.</p>
+                    {% include 'atenciones/_campo_actividad.html' with field=form.rut_vecino %}
+                    {% include 'atenciones/_campo_actividad.html' with field=form.nombres_vecino %}
+                    {% include 'atenciones/_campo_actividad.html' with field=form.apellidos_vecino %}
+                    {% include 'atenciones/_campo_actividad.html' with field=form.telefono_vecino %}
+                    {% include 'atenciones/_campo_actividad.html' with field=form.correo_vecino %}
+                    {% include 'atenciones/_campo_actividad.html' with field=form.direccion_vecino %}
+                </div>
+            </div>
+        </section>
+        <section class="actividad-form-seccion" aria-labelledby="actividad-datos">
+            <h3 id="actividad-datos" class="h5 fw-bold mb-1">Datos de la actividad</h3>
+            <p class="small text-muted">Describe la actividad y su clasificación. Los campos marcados con * son obligatorios.</p>
+            {% for field in form %}{% if field.name == 'titulo' or field.name == 'fecha' or field.name == 'territorio' or field.name == 'tipo' or field.name == 'subatencion' or field.name == 'descripcion' %}{% include 'atenciones/_campo_actividad.html' with field=field %}{% endif %}{% endfor %}
+        </section>
+        <section class="actividad-form-seccion" aria-labelledby="actividad-tubo">
+            <h3 id="actividad-tubo" class="h5 fw-bold mb-1">Seguimiento en el tubo</h3>
+            <p class="small text-muted">Si requiere seguimiento, indica la fecha y hora límite.</p>
+            {% for field in form %}{% if field.name == 'va_al_tubo' or field.name == 'plazo_tubo' or field.name == 'rut_tubo' or field.name == 'telefono_tubo' %}{% include 'atenciones/_campo_actividad.html' with field=field %}{% endif %}{% endfor %}
+        </section>
+        <section class="actividad-form-seccion" aria-labelledby="actividad-meta">
+            <h3 id="actividad-meta" class="h5 fw-bold mb-1">Vinculación a una meta</h3>
+            <p class="small text-muted">Si la actividad aporta al cumplimiento de una meta, puedes asociarla y registrar su indicador.</p>
+            {% include 'atenciones/_campo_actividad.html' with field=form.vincular_meta %}
+            <div id="campos-vinculacion-meta" hidden>
+                <p class="small text-muted">Se muestran las metas asignadas a tu usuario para la delegación activa y la fecha elegida, siempre que tengan un indicador activo.</p>
+                <p id="aviso-metas-disponibles" class="alert alert-info" role="status" hidden></p>
+                {% include 'atenciones/_campo_actividad.html' with field=form.meta %}
+                {% include 'atenciones/_campo_actividad.html' with field=form.indicador %}
+                {% include 'atenciones/_campo_actividad.html' with field=form.valor_declarado %}
+            </div>
+        </section>
+        <div class="actividad-form-acciones d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-custom-red">Registrar</button>
+            <a href="{% url 'atenciones:lista' %}" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+    const origenActividad = document.querySelectorAll('input[name="tipo_origen"]');
+    const panelSolicitanteInterno = document.getElementById('panel-solicitante-interno');
+    const panelSolicitanteExterno = document.getElementById('panel-solicitante-externo');
+    const crearVecino = document.getElementById('id_crear_vecino');
+    const camposNuevoVecino = document.getElementById('campos-nuevo-vecino');
+    function actualizarOrigenActividad() {
+        const externo = document.querySelector('input[name="tipo_origen"]:checked')?.value === 'externa';
+        if (panelSolicitanteInterno) panelSolicitanteInterno.hidden = externo;
+        if (panelSolicitanteExterno) panelSolicitanteExterno.hidden = !externo;
+        if (camposNuevoVecino) camposNuevoVecino.hidden = !externo || !crearVecino?.checked;
+    }
+    origenActividad.forEach((opcion) => opcion.addEventListener('change', actualizarOrigenActividad));
+    if (crearVecino) crearVecino.addEventListener('change', actualizarOrigenActividad);
+    actualizarOrigenActividad();
+    const vaAlTubo = document.getElementById('id_va_al_tubo');
+    const plazoTubo = document.getElementById('id_plazo_tubo');
+    if (vaAlTubo && plazoTubo) {
+        const contenedorPlazo = plazoTubo.closest('.mb-3');
+        function actualizarPlazo() {
+            contenedorPlazo.hidden = !vaAlTubo.checked;
+            plazoTubo.required = vaAlTubo.checked;
+            ['id_rut_tubo', 'id_telefono_tubo'].forEach(function (id) {
+                const campo = document.getElementById(id);
+                if (campo) campo.closest('.mb-3').hidden = !vaAlTubo.checked;
+            });
+        }
+        vaAlTubo.addEventListener('change', actualizarPlazo);
+        actualizarPlazo();
+    }
+    const fechaActividad = document.getElementById('id_fecha');
+    const vincularMeta = document.getElementById('id_vincular_meta');
+    const camposVinculacionMeta = document.getElementById('campos-vinculacion-meta');
+    const metaActividad = document.getElementById('id_meta');
+    const indicadorActividad = document.getElementById('id_indicador');
+    const valorDeclarado = document.getElementById('id_valor_declarado');
+    const avisoMetas = document.getElementById('aviso-metas-disponibles');
+    function actualizarVinculacionMeta() {
+        if (!vincularMeta || !camposVinculacionMeta) return;
+        camposVinculacionMeta.hidden = !vincularMeta.checked;
+        if (metaActividad) {
+            if (avisoMetas) {
+                const sinMetas = metaActividad.options.length <= 1;
+                avisoMetas.hidden = !sinMetas;
+                avisoMetas.textContent = !fechaActividad.value
+                    ? 'Selecciona la fecha de la actividad para buscar metas disponibles.'
+                    : 'No hay metas disponibles para esta fecha y usuario. Revisa la delegación activa y solicita que te asignen una meta con un indicador activo.';
+            }
+            const campoIndicador = indicadorActividad.closest('.mb-3');
+            campoIndicador.hidden = !metaActividad.value;
+            if (valorDeclarado) valorDeclarado.closest('.mb-3').hidden = !indicadorActividad.value;
+        }
+    }
+    if (vincularMeta) vincularMeta.addEventListener('change', function () {
+        if (!vincularMeta.checked) {
+            if (metaActividad) metaActividad.value = '';
+            if (indicadorActividad) indicadorActividad.value = '';
+            if (valorDeclarado) valorDeclarado.value = '';
+        }
+        actualizarVinculacionMeta();
+    });
+    if (metaActividad) metaActividad.addEventListener('change', function () {
+        Array.from(indicadorActividad.options).forEach(function (opcion) {
+            if (!opcion.value) return;
+            opcion.hidden = opcion.dataset.metaId !== metaActividad.value;
+        });
+        if (indicadorActividad.value && indicadorActividad.options[indicadorActividad.selectedIndex].hidden) {
+            indicadorActividad.value = '';
+        }
+        actualizarVinculacionMeta();
+    });
+    if (indicadorActividad) indicadorActividad.addEventListener('change', actualizarVinculacionMeta);
+    if (metaActividad && indicadorActividad) metaActividad.dispatchEvent(new Event('change'));
+    actualizarVinculacionMeta();
+    let consultaIndicadores = 0;
+    if (fechaActividad && metaActividad && indicadorActividad) {
+        fechaActividad.addEventListener('change', async function () {
+            const consulta = ++consultaIndicadores;
+            const metaSeleccionada = metaActividad.value;
+            const indicadorSeleccionado = indicadorActividad.value;
+            const respuesta = await fetch('{% url "sgr:indicadores_actividad" %}?fecha=' + encodeURIComponent(fechaActividad.value));
+            if (consulta !== consultaIndicadores) return;
+            if (!respuesta.ok) {
+                metaActividad.replaceChildren(new Option('Selecciona una meta', ''));
+                indicadorActividad.replaceChildren(new Option('Selecciona un indicador', ''));
+                actualizarVinculacionMeta();
+                return;
+            }
+            const datos = await respuesta.json();
+            if (consulta !== consultaIndicadores) return;
+            const metas = new Map();
+            datos.indicadores.forEach(function (item) { metas.set(String(item.meta_id), item.meta_nombre); });
+            metaActividad.replaceChildren(new Option('Selecciona una meta', ''));
+            metas.forEach(function (nombre, id) { metaActividad.add(new Option(nombre, id)); });
+            indicadorActividad.replaceChildren(new Option('Selecciona un indicador', ''));
+            datos.indicadores.forEach(function (item) {
+                const opcion = new Option(item.nombre, item.id);
+                opcion.dataset.metaId = item.meta_id;
+                indicadorActividad.add(opcion);
+            });
+            if (metas.has(metaSeleccionada)) metaActividad.value = metaSeleccionada;
+            if (Array.from(indicadorActividad.options).some(op => op.value === indicadorSeleccionado && op.dataset.metaId === metaActividad.value)) indicadorActividad.value = indicadorSeleccionado;
+            metaActividad.dispatchEvent(new Event('change'));
+        });
+    }
+    const mapa = {};
+    {% for sub in subatenciones %}
+    mapa[{{ sub.id }}] = {
+        tipo: {{ sub.tipo_id }},
+        tipoGeneral: {{ sub.tipo.es_general|yesno:"true,false" }},
+        tipoDelegacion: {{ sub.tipo.delegacion_id|default:"null" }},
+        general: {{ sub.es_general|yesno:"true,false" }},
+        delegacion: {{ sub.delegacion_id|default:"null" }}
+    };
+    {% endfor %}
+    const delegacionActiva = {{ delegacion_activa.pk|default:"null" }};
+    const tipo = document.getElementById('id_tipo');
+    const sub = document.getElementById('id_subatencion');
+    function filtrar() {
+        const valor = tipo.value;
+        const categoria = Array.from(tipo.options).find(function (op) {
+            return op.value === valor;
+        });
+        Array.from(sub.options).forEach(function (op) {
+            if (!op.value) { op.hidden = false; return; }
+            const datos = mapa[op.value];
+            const coincideTipo = datos && String(datos.tipo) === String(valor);
+            const coincideAlcance = datos && categoria && (
+                datos.tipoGeneral
+                    ? datos.general || datos.delegacion === delegacionActiva
+                    : !datos.general && datos.delegacion === datos.tipoDelegacion
+            );
+            op.hidden = !(coincideTipo && coincideAlcance);
+        });
+        if (sub.value && sub.options[sub.selectedIndex].hidden) {
+            sub.value = '';
+        }
+    }
+    if (tipo && sub) {
+        tipo.addEventListener('change', filtrar);
+        filtrar();
+    }
+</script>
+{% endblock %}

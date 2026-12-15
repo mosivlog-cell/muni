@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}Dashboard SGR | Inicio{% endblock %}
+{% block extra_css %}
+<style>
+    .inicio-portada { border: 1px solid #e9ecef; border-radius: .85rem; background: #fff; padding: 1.5rem; }
+    .inicio-encabezado { border-left: 4px solid #c92a2a; padding: .15rem 0 .15rem 1.15rem; }
+    .inicio-fecha { display: inline-flex; align-items: center; gap: .45rem; background: #f8f9fa; border: 1px solid #e9ecef; border-radius: .5rem; padding: .55rem .75rem; }
+    .inicio-cifra-superior { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+    .inicio-cifra-icono { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 2.6rem; height: 2.6rem; border-radius: .6rem; background: #fbeaea; color: #c92a2a; }
+    .inicio-cifra-icono .icono-nav { margin: 0; width: 1.2rem; height: 1.2rem; }
+    .inicio-seccion-titulo { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .5rem; }
+    .inicio-metas-individuales { border: 1px solid #e9ecef; border-radius: .75rem; overflow: hidden; }
+    @media (max-width: 575px) { .inicio-portada { padding: 1.15rem; } }
+    .inicio-etiqueta { color: #c92a2a; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .inicio-contexto { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; color: #6c757d; font-size: .9rem; }
+    .inicio-cifra { position: relative; height: 100%; overflow: hidden; border: 1px solid #e9ecef !important; border-radius: .75rem; box-shadow: 0 .2rem .8rem rgba(0,0,0,.05); }
+    .inicio-cifra::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: #c92a2a; }
+    .inicio-cifra .card-body { padding: 1.5rem; }
+    .inicio-cifra .h3 { font-size: 2.2rem; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
+    .inicio-cifra .inicio-cifra-label { min-height: 2.5rem; font-weight: 600; }
+    .inicio-resumen { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .inicio-resumen .semaforo { font-size: .82rem; }
+    .inicio-seccion { border-top: 1px solid #dee2e6; margin-top: 2.5rem !important; padding-top: 1.75rem; }
+    .inicio-periodo { background: #f8f9fa; border: 1px solid #e9ecef; border-radius: .65rem; padding: 1rem 1.25rem; }
+    .inicio-tabla { border: 1px solid #dee2e6; border-radius: .65rem; }
+    .inicio-tabla thead { background: #f8f9fa; }
+    .inicio-nota { max-width: 75rem; line-height: 1.6; }
+    .semaforo { display: inline-block; border-radius: .4rem; padding: .35rem .6rem; font-weight: 600; }
+    .semaforo-verde { background: #d1e7dd; color: #0a3622; }
+    .semaforo-amarillo { background: #fff3cd; color: #664d03; }
+    .semaforo-rojo { background: #f8d7da; color: #58151c; }
+    .semaforo-sin_datos { background: #e9ecef; color: #343a40; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="inicio-portada d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="inicio-encabezado">
+        <div class="inicio-etiqueta mb-1">Resumen general</div>
+        <h2 class="h3 fw-bold mb-2">{% include 'includes/icono_titulo.html' with icono='inicio' %}Dashboard SGR</h2>
+        <p class="text-muted mb-2">Consulta las actividades y el avance de las metas de tu contexto.</p>
+        <div class="inicio-contexto">
+            <span class="inicio-fecha">{% include "includes/icono_nav.html" with icono="agenda" %} Fecha de corte: <strong class="text-dark">{{ dashboard.fecha_corte|date:"d/m/Y" }}</strong></span>
+            <span class="inicio-fecha">Actualizado: <strong class="text-dark">{{ dashboard_actualizado_en|date:"d/m/Y H:i" }}</strong></span>
+        </div>
+    </div>
+    {% if sesion_informes_sgr %}<a class="btn btn-outline-secondary" href="{% url 'sgr:informe' %}">Consultar informe SGR</a>{% endif %}
+</div>
+<form method="get" class="card shadow-sm mb-4" aria-label="Filtros del dashboard">
+    <div class="card-body row g-3 align-items-end">
+        {% for field in dashboard_form %}
+        <div class="col-md-3">
+            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+        </div>
+        {% endfor %}
+        <div class="col-12">
+            <button type="submit" class="btn btn-custom-red">Aplicar filtros</button>
+            <a class="btn btn-outline-secondary" href="{% url 'home' %}">Limpiar</a>
+        </div>
+    </div>
+</form>
+<div class="row g-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card inicio-cifra">
+            <div class="card-body">
+                <div class="inicio-cifra-superior"><p class="text-muted small inicio-cifra-label mb-2">Usuarios activos</p><span class="inicio-cifra-icono">{% include "includes/icono_nav.html" with icono="usuarios" %}</span></div>
+                <p class="h3 text-institucional mb-0">{{ total_usuarios }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card inicio-cifra">
+            <div class="card-body">
+                <div class="inicio-cifra-superior"><p class="text-muted small inicio-cifra-label mb-2">Actividades</p><span class="inicio-cifra-icono">{% include "includes/icono_nav.html" with icono="actividades" %}</span></div>
+                <p class="h3 text-institucional mb-0">{{ total_actividades }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card inicio-cifra">
+            <div class="card-body">
+                <div class="inicio-cifra-superior"><p class="text-muted small inicio-cifra-label mb-2">Evidencias pendientes</p><span class="inicio-cifra-icono">{% include "includes/icono_nav.html" with icono="evidencias" %}</span></div>
+                <p class="h3 text-institucional mb-0">{{ evidencias_pendientes }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card inicio-cifra">
+            <div class="card-body">
+                <div class="inicio-cifra-superior"><p class="text-muted small inicio-cifra-label mb-2">Compromisos próximos</p><span class="inicio-cifra-icono">{% include "includes/icono_nav.html" with icono="agenda" %}</span></div>
+                <p class="h3 text-institucional mb-0">{{ compromisos_proximos }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row g-3 mt-1">
+    <div class="col-sm-6 col-lg-3"><div class="card inicio-cifra"><div class="card-body">
+        <p class="text-muted small mb-2">Tubo abierto / vencido</p><p class="h3 text-institucional mb-0">{{ tubo_abierto }} / {{ compromisos_vencidos }}</p>
+    </div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card inicio-cifra"><div class="card-body">
+        <p class="text-muted small mb-2">Cartas del período</p><p class="h3 text-institucional mb-0">{{ total_cartas }}</p>
+    </div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card inicio-cifra"><div class="card-body">
+        <p class="text-muted small mb-2">Gestiones sociales del período</p><p class="h3 text-institucional mb-0">{{ total_gestiones_sociales }}</p>
+    </div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card inicio-cifra"><div class="card-body">
+        <p class="text-muted small mb-2">Hitos pendientes / vencidos</p><p class="h3 text-institucional mb-0">{{ hitos_pendientes }} / {{ hitos_vencidos }}</p>
+    </div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card inicio-cifra"><div class="card-body">
+        <p class="text-muted small mb-2">Evidencias aprobadas / rechazadas</p><p class="h3 text-institucional mb-0">{{ evidencias_aprobadas }} / {{ evidencias_rechazadas }}</p>
+    </div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card inicio-cifra"><div class="card-body">
+        <p class="text-muted small mb-2">Reclamos / felicitaciones del período</p>
+        <p class="h3 text-institucional mb-2">{{ reclamos }} / {{ felicitaciones }}</p>
+        <a class="small" href="{% url 'atenciones:reconocimientos:lista' %}">Ver registros</a>
+    </div></div></div>
+</div>
+{% if metas_individuales %}
+<section class="card shadow-sm inicio-metas-individuales mt-4 mb-4">
+    <div class="card-header bg-white p-3"><h3 class="h5 fw-bold mb-1">Mis metas del período</h3><p class="small text-muted mb-0">Consulta tus objetivos y resultados asignados.</p></div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>Meta</th><th>Objetivo</th><th>Actividades</th><th>Cumplimiento</th><th>Ponderación obtenida</th><th>Estado</th></tr></thead>
+        <tbody>{% for fila in metas_individuales %}<tr>
+            <td><a href="{% url 'sgr:mi_asignacion' fila.resultado.asignacion.pk %}">{{ fila.resultado.asignacion.meta.nombre }}</a></td>
+            <td>{{ fila.resultado.asignacion.cantidad_objetivo }}</td><td>{{ fila.resultado.cantidad }}</td>
+            <td>{{ fila.resultado.cumplimiento|floatformat:2 }} %{% if fila.resultado.tope_aplicado %}<small class="d-block text-muted">Tope aplicado: {{ fila.resultado.cumplimiento_aplicable|floatformat:2 }} %</small>{% endif %}</td>
+            <td>{{ fila.resultado.resultado_ponderado|floatformat:2 }} de {{ fila.resultado.asignacion.ponderacion }} %</td>
+            <td><span class="semaforo semaforo-{{ fila.semaforo.estado }}">{{ fila.semaforo.texto }}</span></td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+{% endif %}
+{% if dashboard.resultados_funcionarios and sesion_rol_codigo != 'funcionario' %}
+<section class="card shadow-sm mt-4 mb-4">
+    <div class="card-header bg-white">
+        <h3 class="h5 fw-bold mb-1">Resultados por funcionario</h3>
+        <p class="small text-muted mb-0">El resultado del equipo es el promedio simple. El resultado individual suma sus ponderaciones y se compara con {{ dashboard.parametros_sgr.suma_ponderaciones_esperada }} %.</p>
+    </div>
+    {% if dashboard.resultado_equipo %}<div class="card-body border-bottom">
+        Resultado promedio del equipo: <strong>{{ dashboard.resultado_equipo.resultado_promedio|floatformat:2 }} pp</strong>
+        · Avance global promedio: <strong>{{ dashboard.resultado_equipo.avance_global_promedio|floatformat:2 }} %</strong>
+    </div>{% endif %}
+    <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>Funcionario</th><th>Resultado (pp)</th><th>Avance global</th><th>Semáforo</th></tr></thead>
+        <tbody>{% for fila in dashboard.resultados_funcionarios %}<tr>
+            <td>{{ fila.funcionario.get_full_name|default:fila.funcionario.username }}</td>
+            <td>{{ fila.resultado_funcionario|floatformat:2 }}</td>
+            <td>{{ fila.avance_global|floatformat:2 }} %</td>
+            <td><span class="semaforo semaforo-{{ fila.semaforo.estado }}">{{ fila.semaforo.texto }}</span></td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+{% endif %}
+<section class="inicio-seccion" aria-labelledby="titulo-metas">
+    <div class="inicio-seccion-titulo mb-3"><div><div class="inicio-etiqueta mb-1">Resultados</div>
+    <h3 id="titulo-metas" class="h4 fw-bold mb-1">Seguimiento de metas</h3><p class="text-muted small mb-0">Revisa el avance y el estado de las metas del período.</p></div></div>
+    {% if dashboard.mensaje %}
+    <div class="alert alert-info" role="status">{{ dashboard.mensaje }}</div>
+    {% else %}
+    <div class="inicio-periodo d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><p class="mb-0">Período: <strong>{{ dashboard.periodo.nombre }}</strong>
+        · {{ dashboard.periodo.fecha_inicio|date:"d/m/Y" }} al {{ dashboard.periodo.fecha_fin|date:"d/m/Y" }}</p>
+    <p class="mb-0">Avance esperado: <strong>{{ dashboard.esperado|floatformat:2 }}%</strong></p></div>
+    <div class="row g-3 mb-3">
+        <div class="col-sm-4"><div class="card border-0 shadow-sm"><div class="card-body">
+            <p class="text-muted small mb-1">Metas activas del período</p><p class="h3 mb-0">{{ dashboard.total_metas }}</p>
+        </div></div></div>
+        <div class="col-sm-4"><div class="card border-0 shadow-sm"><div class="card-body">
+            <p class="text-muted small mb-1">Metas con cumplimiento calculable</p><p class="h3 mb-0">{{ dashboard.metas_calculables }}</p>
+        </div></div></div>
+        <div class="col-sm-4"><div class="card border-0 shadow-sm"><div class="card-body">
+            <p class="text-muted small mb-1">Metas con ponderaciones incompletas</p><p class="h3 mb-0">{{ dashboard.metas_incompletas }}</p>
+        </div></div></div>
+    </div>
+    {% if dashboard.filas %}
+    <div class="inicio-resumen mb-3" aria-label="Resumen del semáforo de metas">
+        <span class="semaforo semaforo-verde">Verde: {{ dashboard.conteos.verde }}</span>
+        <span class="semaforo semaforo-amarillo">Amarillo: {{ dashboard.conteos.amarillo }}</span>
+        <span class="semaforo semaforo-rojo">Rojo: {{ dashboard.conteos.rojo }}</span>
+        <span class="semaforo semaforo-sin_datos">Sin datos calculables: {{ dashboard.conteos.sin_datos }}</span>
+    </div>
+    <div class="table-responsive inicio-tabla">
+        <table class="table table-striped align-middle mb-0">
+            <caption>Semáforo de metas del período vigente y contexto territorial indicado.</caption>
+            <thead><tr>
+                <th scope="col">Meta</th><th scope="col">Delegación</th>
+                <th scope="col">Cumplimiento real</th><th scope="col">Cobertura calculable</th>
+                <th scope="col">Ponderaciones</th><th scope="col">Avance esperado</th><th scope="col">Semáforo</th>
+            </tr></thead>
+            <tbody>{% for fila in dashboard.filas %}
+                <tr>
+                    <th scope="row">{% if dashboard.puede_ver_detalle %}<a href="{{ fila.meta.get_absolute_url }}">{{ fila.meta.nombre }}</a>{% else %}{{ fila.meta.nombre }}{% endif %}</th>
+                    <td>{{ fila.meta.delegacion }}</td>
+                    <td>{% if fila.resultado.cumplimiento_normalizado != None %}{{ fila.resultado.cumplimiento_normalizado|floatformat:2 }}%{% else %}Sin datos calculables{% endif %}
+                        {% if fila.resultado.sin_limite %}<small class="d-block text-muted">Indicadores sin límite numérico: {{ fila.resultado.sin_limite }}</small>{% endif %}</td>
+                    <td>{{ fila.resultado.cobertura_calculable|floatformat:2 }}% de 100%
+                        {% if fila.resultado.cobertura_calculable < 100 %}<small class="d-block text-muted">Cobertura parcial</small>{% endif %}</td>
+                    <td>{% if fila.resultado.configuracion_completa %}Completas{% else %}Incompletas{% endif %}
+                        <small class="d-block text-muted">Asignadas: {{ fila.resultado.ponderacion_asignada|floatformat:2 }}% · Sin configurar: {{ fila.resultado.sin_ponderacion }}</small></td>
+                    <td>{{ dashboard.esperado|floatformat:2 }}%</td>
+                    <td><span class="semaforo semaforo-{{ fila.semaforo.estado }}">{{ fila.semaforo.texto }}</span></td>
+                </tr>
+            {% endfor %}</tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info" role="status">No hay metas activas para este período y contexto territorial.</div>
+    {% endif %}
+    {% endif %}
+    <p class="small text-muted mt-3 inicio-nota">
+        El avance esperado usa días calendario e incluye el día de corte y ambos extremos del período.
+        No descuenta vacaciones, licencias, emergencias, tiempos compensatorios ni feriados.
+        Verde: ratio ≥ {{ dashboard.parametros_sgr.semaforo_verde_porcentaje|floatformat:0 }}%; amarillo: ratio ≥ {{ dashboard.parametros_sgr.semaforo_amarillo_porcentaje|floatformat:0 }}%; rojo: inferior al umbral amarillo.
+        El cumplimiento real se normaliza sobre la cobertura calculable y puede superar el 100%; las asignaciones aplican un tope de {{ dashboard.parametros_sgr.tope_cumplimiento }}% al resultado ponderado.
+        Con cobertura parcial, el semáforo solo representa la parte calculable de la meta.
+    </p>
+</section>
+{% endblock %}
